@@ -417,11 +417,51 @@ button{cursor:pointer;transition:.18s}button:hover{background:rgba(255,255,255,.
 .chess-app .chess-net-info:empty{display:none}
 .chess-app .chess-board .cell.last-move:not(.king-check){background:#f2d45c!important;box-shadow:inset 0 0 0 2px #c99f2c}
 </style>
+
+<style id="nova-activity-island-style">
+/* Nova Activity Island only: a restrained spring-open, icon pop and soft light sweep. */
+.nova-island{position:absolute;top:max(13px,env(safe-area-inset-top));right:16px;z-index:9800;width:0;height:0;max-width:calc(100vw - 28px);display:flex;align-items:center;gap:8px;padding:0;border-radius:999px;background:#050609f5;border:1px solid transparent;box-shadow:none;overflow:hidden;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(-5px) scale(.88);transform-origin:top right;transition:width .42s cubic-bezier(.2,.85,.25,1),height .32s cubic-bezier(.2,.85,.25,1),padding .3s ease,border-color .24s ease,opacity .2s ease,transform .34s cubic-bezier(.2,.85,.25,1),box-shadow .3s ease,visibility 0s linear .38s;contain:layout paint}
+.nova-island-dot{display:none!important}
+.nova-island-icon{width:18px;height:18px;flex:none;display:grid;place-items:center;font-size:13px;line-height:1;opacity:0;transform:scale(.72) rotate(-12deg);transform-origin:center;transition:opacity .18s,transform .28s cubic-bezier(.2,.85,.25,1)}
+.nova-island-text{display:block;flex:none;max-width:calc(100vw - 100px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:550;letter-spacing:.005em;color:#f8fafc;opacity:0;transform:translateX(7px);filter:blur(2px);transition:opacity .2s .07s,transform .32s cubic-bezier(.2,.85,.25,1) .04s,filter .26s ease .04s}
+.nova-island.expanded{height:34px;padding:0 12px 0 9px;border-color:#ffffff25;opacity:1;visibility:visible;transform:translateY(0) scale(1);box-shadow:0 5px 20px #0005,inset 0 1px #ffffff14;transition:width .42s cubic-bezier(.2,.85,.25,1),height .32s cubic-bezier(.2,.85,.25,1),padding .3s ease,border-color .24s ease,opacity .2s ease,transform .34s cubic-bezier(.2,.85,.25,1),box-shadow .3s ease,visibility 0s}
+.nova-island.expanded .nova-island-dot{display:none}
+.nova-island.expanded .nova-island-icon{opacity:1;transform:scale(1) rotate(0);animation:nova-island-icon-pop .42s cubic-bezier(.18,1.35,.35,1) both}
+.nova-island.expanded .nova-island-text{opacity:1;transform:translateX(0);filter:blur(0)}
+.nova-island.expanded::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(108deg,transparent 22%,#ffffff12 43%,#ffffff05 52%,transparent 68%);transform:translateX(-125%);animation:nova-island-sheen .72s .06s ease-out both}
+.nova-island.is-closing{animation:nova-island-close .22s cubic-bezier(.45,0,.8,.35) both}
+@keyframes nova-island-icon-pop{0%{opacity:0;transform:scale(.55) rotate(-18deg)}62%{opacity:1;transform:scale(1.16) rotate(5deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes nova-island-sheen{0%{transform:translateX(-125%);opacity:0}18%{opacity:1}100%{transform:translateX(125%);opacity:0}}
+@keyframes nova-island-close{0%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}100%{opacity:0;transform:translateY(-3px) scale(.88);filter:blur(2px)}}
+.calm .nova-island,.calm .nova-island *{transition:none!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){.nova-island,.nova-island *{transition:none!important;animation:none!important;filter:none!important}}
+@media(max-width:420px){.nova-island{right:10px;top:10px}.nova-island-text{font-size:11px;max-width:calc(100vw - 82px)}}
+</style>
 </head><body>
 <div id="desk"><div id="icons"></div><div id="task" class="glass"></div></div>
 <div class="boot">✦<i></i></div>
 <div id="welcome" aria-label="Nova Rev14 Sperrbildschirm. Nach oben streichen oder Enter drücken zum Entsperren." tabindex="0"><div class="brand-mark" aria-label="Nova Rev14"><span class="brand-name">Nova</span><span class="brand-revision">Rev14</span></div><div class="date" id="welcomeDate">Dienstag, 30. Dezember</div><div class="time" id="welcomeTime">18:04</div><div class="unlock-prompt"><span class="unlock-arrow" aria-hidden="true">⌃</span><div>Nach oben streichen oder <b>Enter</b> drücken, um zu entsperren</div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+/* Load PeerJS with a CDN fallback so the online chess controls do not silently fail. */
+window.__novaPeerJSReady = new Promise(resolve => {
+ if (typeof window.Peer === 'function') { resolve(true); return; }
+ const sources = [
+  'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',
+  'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'
+ ];
+ let index = 0;
+ const loadNext = () => {
+  if (index >= sources.length) { resolve(false); return; }
+  const script = document.createElement('script');
+  script.src = sources[index++];
+  script.async = true;
+  script.onload = () => resolve(typeof window.Peer === 'function');
+  script.onerror = loadNext;
+  document.head.appendChild(script);
+ };
+ loadNext();
+});
+</script>
 <script>
 const $=s=>document.querySelector(s),desk=$('#desk'),R=n=>Math.random()*n|0;
 const el=(tag,cls,txt,par)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(par)par.append(e);return e};
@@ -434,6 +474,44 @@ function lock(){closePops();if($('.lock'))return;const l=el('div','lock',null,do
  l.tabIndex=0;l.focus();l.onclick=l.onkeydown=()=>{clearInterval(iv);l.classList.add('up');setTimeout(()=>l.remove(),450)}}
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('nova_'+k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem('nova_'+k,JSON.stringify(v))}catch{}};
+const island=el('div','nova-island',null,desk);
+island.id='nova-island';island.setAttribute('role','status');island.setAttribute('aria-live','polite');island.setAttribute('aria-atomic','true');
+// Collapsed state is a plain black dot. There is deliberately no white center dot.
+const islandIcon=el('span','nova-island-icon','',island),islandText=el('span','nova-island-text','',island);
+let islandTimer=null,islandClearTimer=null,transientIsland=null,novaActivity=null,lastIslandKey='';
+const currentNovaActivity=()=>novaActivity&&wins[novaActivity.owner]?.classList.contains('min')?novaActivity:null;
+const renderNovaIsland=()=>{
+ const item=transientIsland||currentNovaActivity();
+ if(!item){
+  if(island.classList.contains('expanded')){
+   island.classList.remove('expanded');island.classList.add('is-closing');island.style.width='0px';
+  }else{island.style.width='0px';}
+  island.removeAttribute('aria-label');lastIslandKey='';
+  clearTimeout(islandClearTimer);islandClearTimer=setTimeout(()=>{if(!island.classList.contains('expanded')){islandIcon.textContent='';islandText.textContent='';island.classList.remove('is-closing')}},390);
+  return;
+ }
+ clearTimeout(islandClearTimer);island.classList.remove('is-closing');
+ const message=String(item.message||''),icon=String(item.icon||'');
+ const key=icon+'|'+message;
+ if(key===lastIslandKey&&island.classList.contains('expanded'))return;
+ lastIslandKey=key;islandIcon.textContent=icon;islandText.textContent=message;
+ const width=Math.min(Math.max(138,Math.ceil(Math.min(islandText.scrollWidth,Math.max(110,innerWidth-110))+52)),Math.max(138,innerWidth-28));
+ if(!island.classList.contains('expanded')){island.style.width='0px';island.classList.add('expanded');requestAnimationFrame(()=>{if(island.classList.contains('expanded'))island.style.width=width+'px'})}
+ else island.style.width=width+'px';
+ island.setAttribute('aria-label',message);
+};
+const novaNotify=(message,icon='•',duration=2800)=>{
+ if(!message)return;clearTimeout(islandTimer);transientIsland={message:String(message),icon};renderNovaIsland();
+ islandTimer=setTimeout(()=>{transientIsland=null;renderNovaIsland()},duration);
+};
+// Long-running activities appear only while their app is minimized; they stay live until stopped.
+const novaSetActivity=(owner,message,icon='•',active=true)=>{
+ if(active)novaActivity={owner,message:String(message),icon};
+ else if(novaActivity?.owner===owner)novaActivity=null;
+ renderNovaIsland();
+};
+window.novaNotify=novaNotify;window.novaSetActivity=novaSetActivity;
+
 const walls=['radial-gradient(circle at 75% 125%,#fff,transparent 55%),#000','radial-gradient(at 20% 20%,#3b2a8c,transparent 55%),radial-gradient(at 80% 75%,#0b6e8f,transparent 55%),#090b16','radial-gradient(at 70% 20%,#a8326b,transparent 55%),radial-gradient(at 20% 90%,#d2691e,transparent 50%),#140a14','linear-gradient(160deg,#04141c,#0f4c45 55%,#06110f)','radial-gradient(circle at 50% 120%,#2f6bff,#0a1030 45%,#000 75%)','linear-gradient(135deg,#1c1c1e,#3a3a42,#101012)'];
 let cfg=load('cfg',{wall:walls[0],accent:'#0a84ff',calm:false,live:true,clockSpot:'links'});
 if(typeof cfg.live!=='boolean')cfg.live=true;
@@ -571,6 +649,7 @@ function setMinimized(id,minimized){
  const wasMin=w.classList.contains('min');if(wasMin===!!minimized)return;
  w.classList.toggle('min',!!minimized);
  if(minimized)drainTaskbarLiquid(id);else animateTaskbarLiquid(id);
+ renderNovaIsland();
 }
 let shown=['',''];function tick(){const d=new Date,c=$('#clock');c.onclick=lock;c.title='Sperren';[d.toLocaleTimeString('de',{hour:'2-digit',minute:'2-digit'}),d.toLocaleDateString('de')].forEach((v,i)=>{morph(c.children[i]||el('div','',null,c),v,shown[i]);shown[i]=v})}
 const closePops=()=>{desk.classList.remove('task-menu-open');document.querySelectorAll('.pop:not(.bye)').forEach(p=>{p.classList.add('bye');setTimeout(()=>p.remove(),260)})};
@@ -594,23 +673,23 @@ files(b){let path=[],msg='';
  const draw=()=>{if(!at(path))path=[];const box=at(path);b.innerHTML='';b.classList.add('files-view');const t=el('div','tools',null,b);const filter=el('input','',null,t);filter.placeholder='Dateien und Ordner suchen…';filter.style.cssText='flex:1;min-width:120px';let sortMode='name';const sort=btn('A–Z',()=>{sortMode=sortMode==='name'?'type':'name';sort.textContent=sortMode==='name'?'A–Z':'Typ';draw()},t);
   if(path.length)btn('‹',()=>{path.pop();draw()},t);el('b','',['Start',...path].join(' / '),t).style.flex=1;
   const make=(n,v)=>{n=free(box,n);box[n]=v;keep();draw();return n};
-  btn('+ Datei',()=>{const n=make('Neue Datei.txt','');open('notes',[[...path],n])},t);btn('+ Ordner',()=>make('Neuer Ordner',{}),t);
-  const up=el('input','',null,null);up.type='file';up.multiple=true;up.onchange=()=>[...up.files].forEach(f=>{const r=new FileReader,img=f.type.startsWith('image/');r.onload=()=>make(f.name.replace(/^__proto__$/,'datei'),r.result);img?r.readAsDataURL(f):r.readAsText(f)});btn('Hochladen',()=>up.click(),t);
+  btn('+ Datei',()=>{const n=make('Neue Datei.txt','');open('notes',[[...path],n]);novaNotify('Datei erstellt','＋')},t);btn('+ Ordner',()=>{make('Neuer Ordner',{});novaNotify('Ordner erstellt','▰')},t);
+  const up=el('input','',null,null);up.type='file';up.multiple=true;up.onchange=()=>[...up.files].forEach(f=>{const r=new FileReader,img=f.type.startsWith('image/');r.onload=()=>{make(f.name.replace(/^__proto__$/,'datei'),r.result);novaNotify('Datei hinzugefügt','↓')};img?r.readAsDataURL(f):r.readAsText(f)});btn('Hochladen',()=>up.click(),t);
   if(msg)el('p','',msg,b);
   Object.keys(box).filter(n=>n.toLowerCase().includes(filter.value.toLowerCase())).sort((a,c)=>sortMode==='type'?(typeof box[a]).localeCompare(typeof box[c])||a.localeCompare(c):a.localeCompare(c)).forEach(n=>{const dir=typeof box[n]!='string',r=el('div','row',null,b),ic=el('div','ti',null,r);ic.innerHTML=svg(dir?'files':'notes');ic.style.cssText='width:30px;height:30px;border-radius:8px';const name=el('span','',n,r);name.style.flex=1;
    r.onclick=()=>{if(dir){path.push(n);draw()}else open('notes',[[...path],n])};
-   btn('Umbenennen',e=>{e.stopPropagation();const i=el('input','');i.value=n;i.style.flex=1;name.replaceWith(i);i.focus();i.select();i.onclick=v=>v.stopPropagation();i.onkeydown=v=>{if(v.key=='Enter')i.blur()};i.onblur=()=>{const m=i.value.trim();if(m&&m!=n&&m!='__proto__'){box[free(box,m)]=box[n];delete box[n];keep()}draw()}},r);
-   let sure;const d=btn('✕',e=>{e.stopPropagation();if(!sure){sure=1;d.textContent='Löschen?';return}delete box[n];keep();draw()},r)});
+   btn('Umbenennen',e=>{e.stopPropagation();const i=el('input','');i.value=n;i.style.flex=1;name.replaceWith(i);i.focus();i.select();i.onclick=v=>v.stopPropagation();i.onkeydown=v=>{if(v.key=='Enter')i.blur()};i.onblur=()=>{const m=i.value.trim();if(m&&m!=n&&m!='__proto__'){box[free(box,m)]=box[n];delete box[n];keep();novaNotify('Datei umbenannt','✎')}draw()}},r);
+   let sure;const d=btn('✕',e=>{e.stopPropagation();if(!sure){sure=1;d.textContent='Löschen?';return}delete box[n];keep();novaNotify('Datei gelöscht','×');draw()},r)});
   if(!Object.keys(box).length)el('p','','Dieser Ordner ist leer. Lege eine Datei an oder lade eine hoch.',b);else if(!Object.keys(box).some(n=>n.toLowerCase().includes(filter.value.toLowerCase())))el('p','','Keine passenden Dateien gefunden.',b);filter.oninput=()=>draw()};
  draw()},
 notes(b,arg){let [p,n]=arg||[['Dokumente'],'Notiz.txt'];const box=p.reduce((o,k)=>o[k]??={},fs);el('div','tools',[...p,n].join(' / '),b);
  if(box[n]?.startsWith('data:image')){const im=el('img','',null,b);im.src=box[n];im.style.maxWidth='100%';return}
- const t=el('textarea','',null,b);t.style.cssText='width:100%;height:calc(100% - 34px);resize:none';t.value=box[n]||'';t.placeholder='Schreib los …';t.oninput=()=>{box[n]=t.value;save('fs',fs)};setTimeout(()=>t.focus(),50)},
+ const t=el('textarea','',null,b);t.style.cssText='width:100%;height:calc(100% - 34px);resize:none';t.value=box[n]||'';t.placeholder='Schreib los …';let savedToast=null;t.oninput=()=>{box[n]=t.value;save('fs',fs);clearTimeout(savedToast);savedToast=setTimeout(()=>novaNotify('Notiz gespeichert','✓'),850)};t.onblur=()=>{if(savedToast){clearTimeout(savedToast);savedToast=null;novaNotify('Notiz gespeichert','✓')}};setTimeout(()=>t.focus(),50);return()=>clearTimeout(savedToast)},
 set(b){
  el('h3','','Personalisierung',b);el('p','','Passe Desktop, Login und Darstellung an. Änderungen werden automatisch gespeichert.',b).style.cssText='line-height:1.5;color:#c5c8d2;margin:7px 0 14px';
  const section=t=>{const h=el('h4','',t,b);h.style.cssText='margin:16px 0 8px;color:#fff'};
- section('Desktop-Hintergrund');const wg=el('div','tools',null,b);walls.forEach((wall,i)=>{const q=btn('Stil '+(i+1),()=>{cfg.wall=wall;paint()},wg);q.style.background=wall;q.style.color='#fff'});
- const up=el('input','',null,b);up.type='file';up.accept='image/*';up.style.display='none';up.onchange=()=>{const f=up.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{cfg.wall='url("'+r.result+'") center/cover';paint()};r.readAsDataURL(f)};btn('Eigenes Hintergrundbild wählen',()=>up.click(),b);
+ section('Desktop-Hintergrund');const wg=el('div','tools',null,b);walls.forEach((wall,i)=>{const q=btn('Stil '+(i+1),()=>{cfg.wall=wall;paint();novaNotify('Hintergrund geändert','◉')},wg);q.style.background=wall;q.style.color='#fff'});
+ const up=el('input','',null,b);up.type='file';up.accept='image/*';up.style.display='none';up.onchange=()=>{const f=up.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{cfg.wall='url("'+r.result+'") center/cover';paint();novaNotify('Eigenes Wallpaper gesetzt','◉')};r.readAsDataURL(f)};btn('Eigenes Hintergrundbild wählen',()=>up.click(),b);
  section('Farben & Darstellung');const accentRow=el('div','tools',null,b);accentRow.style.cssText='display:flex;align-items:center;gap:10px;color:#c5c8d2';accentPreview=el('span','accent-gradient-preview',null,accentRow);accentPreview.style.cssText='display:inline-block;width:22px;height:22px;border-radius:7px;border:1px solid #ffffff55;box-shadow:0 2px 8px #0005;background:'+(cfg.accent||'#aab6ca');el('span','','Akzentfarbe wird automatisch an den Hintergrund angepasst',accentRow);
  const motion=el('input','',null,b);motion.type='checkbox';motion.checked=cfg.live!==false;motion.onchange=()=>{cfg.live=motion.checked;paint()};el('label','',' Langsame Wallpaper-Animation ',b).append(motion);
  const calm=el('input','',null,b);calm.type='checkbox';calm.checked=!!cfg.calm;calm.onchange=()=>{cfg.calm=calm.checked;paint()};el('label','',' Animationen reduzieren ',b).append(calm);
@@ -629,23 +708,25 @@ calendar(b){
  const grid=el('div','cal-grid',null,b),details=el('div','event-list',null,b);
  const weekdays=['Mo','Di','Mi','Do','Fr','Sa','So'];
  const draw=()=>{label.textContent=view.toLocaleDateString('de-DE',{month:'long',year:'numeric'});grid.innerHTML='';weekdays.forEach(d=>el('div','cal-weekday',d,grid));const first=(new Date(view.getFullYear(),view.getMonth(),1).getDay()+6)%7,days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),prevDays=new Date(view.getFullYear(),view.getMonth(),0).getDate();for(let i=0;i<42;i++){let day,month=view.getMonth(),year=view.getFullYear(),muted=false;if(i<first){day=prevDays-first+i+1;month--;muted=true}else if(i>=first+days){day=i-first-days+1;month++;muted=true}else day=i-first+1;const date=new Date(year,month,day),key=localDate(date),bday=btn(day,()=>{selected=key;if(date.getMonth()!==view.getMonth())view=new Date(date.getFullYear(),date.getMonth(),1);draw()},grid,'cal-day'+(muted?' muted':'')+(key===localDate(new Date())?' today':'')+(key===selected?' selected':'')+((events[key]||[]).length?' event':''));bday.title=date.toLocaleDateString('de-DE',{dateStyle:'full'});}
- details.innerHTML='';const dateLabel=el('b','',new Date(selected+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}),details);dateLabel.style.display='block';const form=el('div','tools',null,details),input=el('input','',null,form);input.placeholder='Neuer Termin …';input.style.flex='1';const add=()=>{const v=input.value.trim();if(!v)return;(events[selected]??=[]).push(v);save('events',events);draw()};btn('Hinzufügen',add,form);input.onkeydown=e=>{if(e.key==='Enter')add()};(events[selected]||[]).forEach((v,i)=>{const row=el('div','event-item',null,details);el('span','',v,row);btn('Entfernen',()=>{events[selected].splice(i,1);if(!events[selected].length)delete events[selected];save('events',events);draw()},row)});if(!(events[selected]||[]).length)el('p','','Keine Termine für diesen Tag.',details)};
+ details.innerHTML='';const dateLabel=el('b','',new Date(selected+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}),details);dateLabel.style.display='block';const form=el('div','tools',null,details),input=el('input','',null,form);input.placeholder='Neuer Termin …';input.style.flex='1';const add=()=>{const v=input.value.trim();if(!v)return;(events[selected]??=[]).push(v);save('events',events);novaNotify('Termin gespeichert','▦');draw()};btn('Hinzufügen',add,form);input.onkeydown=e=>{if(e.key==='Enter')add()};(events[selected]||[]).forEach((v,i)=>{const row=el('div','event-item',null,details);el('span','',v,row);btn('Entfernen',()=>{events[selected].splice(i,1);if(!events[selected].length)delete events[selected];save('events',events);draw()},row)});if(!(events[selected]||[]).length)el('p','','Keine Termine für diesen Tag.',details)};
  draw();
 },
 reminders(b){
  let items=load('reminders',[]);const form=el('div','tools',null,b),input=el('input','',null,form);input.placeholder='Erinnerung hinzufügen …';input.style.flex='1';const list=el('div','',null,b);
- const draw=()=>{list.innerHTML='';items.forEach((item,i)=>{const row=el('div','reminder-item'+(item.done?' done':''),null,list),check=el('input','',null,row);check.type='checkbox';check.checked=!!item.done;check.onchange=()=>{item.done=check.checked;save('reminders',items);draw()};el('span','',item.text,row);btn('×',()=>{items.splice(i,1);save('reminders',items);draw()},row)});if(!items.length)el('p','','Noch nichts geplant. Füge oben eine Erinnerung hinzu.',list)};
- const add=()=>{const text=input.value.trim();if(!text)return;items.unshift({text,done:false});input.value='';save('reminders',items);draw()};btn('Hinzufügen',add,form);input.onkeydown=e=>{if(e.key==='Enter')add()};const actions=el('div','tools',null,b);btn('Erledigte entfernen',()=>{items=items.filter(x=>!x.done);save('reminders',items);draw()},actions);draw();
+ const draw=()=>{list.innerHTML='';items.forEach((item,i)=>{const row=el('div','reminder-item'+(item.done?' done':''),null,list),check=el('input','',null,row);check.type='checkbox';check.checked=!!item.done;check.onchange=()=>{item.done=check.checked;save('reminders',items);novaNotify(item.done?'Erinnerung erledigt':'Erinnerung wieder offen',item.done?'✓':'↺');draw()};el('span','',item.text,row);btn('×',()=>{items.splice(i,1);save('reminders',items);novaNotify('Erinnerung entfernt','×');draw()},row)});if(!items.length)el('p','','Noch nichts geplant. Füge oben eine Erinnerung hinzu.',list)};
+ const add=()=>{const text=input.value.trim();if(!text)return;items.unshift({text,done:false});input.value='';save('reminders',items);novaNotify('Erinnerung hinzugefügt','✓');draw()};btn('Hinzufügen',add,form);input.onkeydown=e=>{if(e.key==='Enter')add()};const actions=el('div','tools',null,b);btn('Erledigte entfernen',()=>{items=items.filter(x=>!x.done);save('reminders',items);draw()},actions);draw();
 },
 timer(b){
  b.classList.add('center');
  const wrap=el('div','stopwatch',null,b);wrap.style.width='100%';
  const tabs=el('div','tools',null,wrap);tabs.style.justifyContent='center';
  const panel=el('div','nova-stop-panel',null,wrap);
- let mode='watch',elapsed=0,started=0,iv=null,lap=0,duration=0;
+ let mode='watch',elapsed=0,started=0,iv=null,lap=0,duration=0,lastActivityStamp=-1;
  const pad=n=>String(n).padStart(2,'0');
  const now=()=>elapsed+(iv?performance.now()-started:0);
- const stop=()=>{if(iv){elapsed=now();mode==='watch'?cancelAnimationFrame(iv):clearInterval(iv);iv=null}};
+ const activityTime=ms=>{const sec=Math.max(0,Math.floor(ms/1000)),hh=Math.floor(sec/3600),mm=Math.floor(sec/60)%60,ss=sec%60;return hh?pad(hh)+':'+pad(mm)+':'+pad(ss):pad(mm)+':'+pad(ss)};
+ const syncTimerActivity=()=>{if(!iv)return;const stamp=Math.floor(performance.now()/250);if(stamp===lastActivityStamp)return;lastActivityStamp=stamp;const t=mode==='watch'?now():Math.max(0,duration-now());window.novaSetActivity('timer',(mode==='watch'?'Stoppuhr':'Timer')+' · '+activityTime(t),'⏱',true)};
+ const stop=()=>{if(iv){elapsed=now();mode==='watch'?cancelAnimationFrame(iv):clearInterval(iv);iv=null}window.novaSetActivity('timer','', '⏱',false);lastActivityStamp=-1};
  function wheel(parent,initial,label){
   const col=el('div','',null,parent), sc=el('div','nova-wheel',null,col);
   sc.tabIndex=0;sc.setAttribute('role','listbox');sc.setAttribute('aria-label',label);
@@ -696,9 +777,9 @@ timer(b){
   const controls=el('div','tools',null,panel);controls.style.justifyContent='center';
   const laps=el('div','nova-laps',null,panel);
   const update=()=>{
-   if(mode==='watch'){const t=Math.floor(now());display.roll(t)}
+   if(mode==='watch'){const t=Math.floor(now());display.roll(t);syncTimerActivity()}
    else {const remaining=Math.max(0,duration-now());if(display)display.textContent=pad(Math.floor(Math.ceil(remaining/1000)/60))+':'+pad(Math.ceil(remaining/1000)%60);
-    if(remaining<=0&&iv){stop();toggle.textContent='Start';reset.disabled=false;el('p','','Timer beendet',laps)}
+    if(remaining<=0&&iv){stop();toggle.textContent='Start';reset.disabled=false;el('p','','Timer beendet',laps);novaNotify('Timer abgelaufen','◷')}else syncTimerActivity();
    }
   };
   const toggle=btn('Start',()=>{
@@ -727,7 +808,7 @@ timer(b){
  network(b){el('h3','','Netzwerk',b);const status=el('div','glass',null,b);status.style.cssText='padding:18px;border-radius:14px';el('b','',navigator.onLine?'Verbunden':'Offline',status);el('p','',`Browser-Netzwerkstatus: ${navigator.onLine?'online':'offline'}`,status);btn('Status aktualisieren',()=>{status.innerHTML='';el('b','',navigator.onLine?'Verbunden':'Offline',status);el('p','',`Browser-Netzwerkstatus: ${navigator.onLine?'online':'offline'}`,status)},b)},
  battery(b){el('h3','','Energie',b);const box=el('div','glass',null,b);box.style.cssText='padding:18px;border-radius:14px';el('p','','Batteriestatus wird vom Browser nur unterstützt, wenn die Battery API verfügbar ist.',box);const info=el('b','', 'Prüfe Verfügbarkeit …',box);if(navigator.getBattery){navigator.getBattery().then(x=>{info.textContent=`${Math.round(x.level*100)}% · ${x.charging?'wird geladen':'nicht am Ladegerät'}`})}else info.textContent='Battery API nicht verfügbar';},
  paint(b){const t=el('div','tools',null,b),c=el('canvas','',null,b),x=c.getContext('2d'),col=el('input','',null,t);col.type='color';col.value='#0a84ff';c.width=800;c.height=560;c.style.cssText='width:100%;background:#fff;border-radius:8px;touch-action:none';
- btn('Leeren',()=>x.clearRect(0,0,800,560),t);let on;const pos=e=>[e.offsetX*800/c.clientWidth,e.offsetY*560/c.clientHeight];
+ btn('Leeren',()=>{x.clearRect(0,0,800,560);novaNotify('Zeichenfläche geleert','✧')},t);let on;const pos=e=>[e.offsetX*800/c.clientWidth,e.offsetY*560/c.clientHeight];
  c.onpointerdown=e=>{on=1;x.beginPath();x.moveTo(...pos(e))};c.onpointermove=e=>{if(on&&e.buttons){x.lineWidth=5;x.lineCap='round';x.strokeStyle=col.value;x.lineTo(...pos(e));x.stroke()}};c.onpointerup=()=>on=0},
 bj(b){b.classList.add('center');let chips=load('chips',1000),wins_=load('bjw',0),P=[],D=[],bet=0,state='bet',deck=[],tm;
  const info=el('b','','',b),felt=el('div','felt',null,b),dl=el('p','','',felt),dh=el('div','hand',null,felt),msg=el('h3','','Setze deinen Einsatz',felt),ph=el('div','hand',null,felt),pl=el('p','','',felt),t=el('div','tools',null,b);
@@ -750,7 +831,7 @@ chess(b){b.classList.add('center','chess-app');
  const codeInput=el('input','',null,joinRow);codeInput.placeholder='4-stelliger Code';codeInput.inputMode='numeric';codeInput.maxLength=4;codeInput.autocomplete='one-time-code';
  const roomActions=el('div','chess-room-actions',null,controls);
  const netInfo=el('small','chess-net-info','',lobby);
- let S,sel=null,over,to,netPeer=null,netConn=null,mode='cpu',myColor='w',online=false,hostCode='',joinTimer=null,lastMove=null,arrows=[],draftArrow=null,gesture=null,dragGhost=null,ignoreBoardClickUntil=0,mouseArrow=null,lastBoardClick={at:0,square:-1};
+ let S,sel=null,over,to,netPeer=null,netConn=null,mode='cpu',myColor='w',online=false,hostCode='',joinTimer=null,lastMove=null,arrows=[],draftArrow=null,gesture=null,dragGhost=null,ignoreBoardClickUntil=0,mouseArrow=null,lastBoardClick={at:0,square:-1},peerOpenTimer=null;
  const initial=()=>({b:[...'rnbqkbnr','p','p','p','p','p','p','p','p',...Array(32).fill(''),...'PPPPPPPP',...'RNBQKBNR'],w:true,c:'KQkq',e:-1});
  const white=p=>p==p.toUpperCase();
  const dirs={n:[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],b:[[1,1],[1,-1],[-1,1],[-1,-1]],r:[[1,0],[-1,0],[0,1],[0,-1]]};dirs.q=dirs.k=dirs.b.concat(dirs.r);
@@ -794,7 +875,26 @@ chess(b){b.classList.add('center','chess-app');
  };
  const pack=()=>({b:S.b.slice(),w:S.w,c:S.c,e:S.e});
  const unpack=x=>{if(!x||!Array.isArray(x.b)||x.b.length!==64||typeof x.w!=='boolean')return false;S={b:x.b.slice(),w:x.w,c:String(x.c||''),e:Number.isInteger(x.e)?x.e:-1};return true};
- const clearNet=()=>{clearTimeout(joinTimer);joinTimer=null;online=false;try{netConn?.close()}catch{}try{netPeer?.destroy()}catch{}netConn=null;netPeer=null;hostCode=''};
+ const PEER_OPTIONS={host:'0.peerjs.com',port:443,path:'/',secure:true,debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}};
+ const peerErrorText=err=>{
+  const type=err?.type||'';
+  if(type==='peer-unavailable')return 'Code nicht gefunden · der Raum ist nicht mehr offen.';
+  if(type==='unavailable-id')return 'Code bereits belegt · erstelle bitte einen neuen.';
+  if(type==='network'||type==='server-error'||type==='socket-error'||type==='socket-closed')return 'Online-Server nicht erreichbar · prüfe Internet oder Firewall (Port 443).';
+  if(type==='browser-incompatible')return 'Dieser Browser unterstützt die Online-Verbindung nicht vollständig.';
+  if(type==='webrtc'||type==='negotiation-failed')return 'Direkte Verbindung blockiert · möglicherweise verhindert Router oder Firewall die Verbindung.';
+  return 'Online-Verbindung fehlgeschlagen · bitte erneut versuchen.';
+ };
+ const waitForPeer=async()=>{
+  if(typeof window.Peer==='function')return true;
+  netInfo.textContent='Lade Online-Schach …';
+  let timer;
+  const loaded=await Promise.race([window.__novaPeerJSReady||Promise.resolve(false),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),15000)})]);
+  clearTimeout(timer);
+  if(!loaded||typeof window.Peer!=='function'){netInfo.textContent='Online-Schach konnte nicht geladen werden · prüfe deine Internetverbindung.';return false}
+  return true;
+ };
+ const clearNet=()=>{clearTimeout(joinTimer);clearTimeout(peerOpenTimer);joinTimer=null;peerOpenTimer=null;online=false;try{netConn?.close()}catch{}try{netPeer?.destroy()}catch{}netConn=null;netPeer=null;hostCode=''};
  const reset=(send=true)=>{clearTimeout(to);S=initial();sel=null;over=false;lastMove=null;arrows=[];draftArrow=null;if(send&&online&&netConn?.open)try{netConn.send({type:'reset'})}catch{}status();draw()};
  const goOffline=()=>{clearNet();mode='cpu';myColor='w';codeInput.value='';netInfo.textContent='';reset(false)};
  const finishIncoming=(data)=>{
@@ -804,26 +904,45 @@ chess(b){b.classList.add('center','chess-app');
   else if(data.type==='reset'&&online)reset(false);
  };
  const bindConnection=(c,role)=>{netConn=c;mode=role;myColor=role==='host'?'w':'b';
-  c.on('open',()=>{clearTimeout(joinTimer);online=true;if(role==='host'){try{c.send({type:'start',state:pack()})}catch{}}netInfo.textContent=role==='host'?'Verbunden · du spielst Weiß':'Verbunden · du spielst Schwarz';status();draw()});
+  c.on('open',()=>{clearTimeout(joinTimer);joinTimer=null;online=true;if(role==='host'){try{c.send({type:'start',state:pack()})}catch{}}netInfo.textContent=role==='host'?'Verbunden · du spielst Weiß':'Verbunden · Spiel wird synchronisiert …';novaNotify(role==='host'?'Gegner ist beigetreten':'Schachraum betreten','♟');status();draw()});
   c.on('data',finishIncoming);
-  c.on('close',()=>{if(netConn===c){netConn=null;online=false;netInfo.textContent='Gegner getrennt · Verbindung beendet';status();draw()}});
-  c.on('error',()=>{netInfo.textContent='Verbindungsfehler · prüfe den Code und versuche es erneut'})
+  c.on('close',()=>{if(netConn===c){clearTimeout(joinTimer);joinTimer=null;netConn=null;online=false;netInfo.textContent='Gegner getrennt · Verbindung beendet';novaNotify('Schachgegner getrennt','♟');status();draw()}});
+  c.on('error',err=>{if(netConn===c)netInfo.textContent=peerErrorText(err)})
  };
- const peerUnavailable=()=>{if(typeof window.Peer!=='function'){netInfo.textContent='Online-Schach braucht eine Internetverbindung (PeerJS konnte nicht geladen werden).';return true}return false};
- const createRoom=(attempt=0)=>{if(peerUnavailable())return;if(attempt===0)clearNet();if(attempt>12){mode='cpu';netInfo.textContent='Kein freier Code gefunden. Bitte erneut versuchen.';return}
+ const createRoom=async(attempt=0)=>{
+  if(attempt===0)clearNet();
+  if(attempt>20){mode='cpu';netInfo.textContent='Kein freier 4-stelliger Code gefunden · bitte erneut versuchen.';return}
+  if(!await waitForPeer())return;
   const code=String(Math.floor(Math.random()*10000)).padStart(4,'0');let p;
-  try{p=new window.Peer('nova14chess'+code)}catch{netInfo.textContent='Online-Verbindung konnte nicht gestartet werden.';return}
-  netPeer=p;mode='host';myColor='w';online=false;hostCode=code;netInfo.textContent='Erstelle Raum …';
-  p.on('open',()=>{codeInput.value=code;netInfo.textContent='Dein Code: '+code+' · Warte auf Gegner';status()});
-  p.on('connection',c=>{if(netConn){c.close();return}bindConnection(c,'host')});
-  p.on('error',err=>{if(err?.type==='unavailable-id'&&attempt<12){try{p.destroy()}catch{}if(netPeer===p)netPeer=null;createRoom(attempt+1);return}netInfo.textContent=err?.type==='peer-unavailable'?'Code nicht gefunden. Prüfe ihn und versuche es erneut.':'Verbindung fehlgeschlagen · bitte erneut versuchen';mode='cpu';online=false});
+  try{p=new window.Peer('nova14chess'+code,PEER_OPTIONS)}catch{netInfo.textContent='Online-Verbindung konnte nicht gestartet werden.';return}
+  netPeer=p;mode='host';myColor='w';online=false;hostCode=code;codeInput.value=code;netInfo.textContent='Verbinde mit Online-Server …';
+  peerOpenTimer=setTimeout(()=>{if(netPeer===p&&!p.open){netInfo.textContent='Online-Server antwortet nicht · prüfe Internet oder Firewall.';clearNet();mode='cpu'}},16000);
+  p.on('open',()=>{if(netPeer!==p)return;clearTimeout(peerOpenTimer);peerOpenTimer=null;codeInput.value=code;netInfo.textContent='Dein Code: '+code+' · Warte auf Gegner';status()});
+  p.on('connection',c=>{if(netPeer!==p||netConn?.open){c.close();return}bindConnection(c,'host')});
+  p.on('disconnected',()=>{if(netPeer!==p)return;netInfo.textContent='Serververbindung wird wiederhergestellt …';try{p.reconnect()}catch{}});
+  p.on('error',err=>{
+   if(netPeer!==p)return;
+   if(err?.type==='unavailable-id'&&attempt<20){clearTimeout(peerOpenTimer);try{p.destroy()}catch{}if(netPeer===p)netPeer=null;hostCode='';createRoom(attempt+1);return}
+   clearNet();mode='cpu';netInfo.textContent=peerErrorText(err);status();
+  });
  };
- const joinRoom=()=>{const code=codeInput.value.replace(/\D/g,'').slice(0,4);codeInput.value=code;if(!/^\d{4}$/.test(code)){netInfo.textContent='Bitte einen gültigen 4-stelligen Code eingeben.';return}if(peerUnavailable())return;clearNet();mode='guest';myColor='b';reset(false);netInfo.textContent='Suche Raum '+code+' …';let p;
-  try{p=new window.Peer()}catch{netInfo.textContent='Online-Verbindung konnte nicht gestartet werden.';return}netPeer=p;
-  p.on('open',()=>{const c=p.connect('nova14chess'+code,{reliable:true});bindConnection(c,'guest');joinTimer=setTimeout(()=>{if(!online){netInfo.textContent='Kein Gegner mit diesem Code gefunden.';clearNet();mode='cpu';status()}},12000)});
-  p.on('error',()=>{netInfo.textContent='Verbindung fehlgeschlagen · Code prüfen';clearNet();mode='cpu';status()});
+ const joinRoom=async()=>{
+  const code=codeInput.value.replace(/\D/g,'').slice(0,4);codeInput.value=code;
+  if(!/^\d{4}$/.test(code)){netInfo.textContent='Bitte einen gültigen 4-stelligen Code eingeben.';return}
+  if(!await waitForPeer())return;
+  clearNet();mode='guest';myColor='b';reset(false);netInfo.textContent='Suche Raum '+code+' …';let p;
+  try{p=new window.Peer(PEER_OPTIONS)}catch{netInfo.textContent='Online-Verbindung konnte nicht gestartet werden.';mode='cpu';return}netPeer=p;
+  peerOpenTimer=setTimeout(()=>{if(netPeer===p&&!p.open){clearNet();mode='cpu';netInfo.textContent='Online-Server antwortet nicht · prüfe Internet oder Firewall.'}},16000);
+  p.on('open',()=>{
+   if(netPeer!==p)return;clearTimeout(peerOpenTimer);peerOpenTimer=null;
+   try{const c=p.connect('nova14chess'+code,{reliable:true,serialization:'json'});bindConnection(c,'guest')}
+   catch(err){clearNet();mode='cpu';netInfo.textContent=peerErrorText(err);return}
+   joinTimer=setTimeout(()=>{if(!online&&netPeer===p){netInfo.textContent='Kein Gegner mit diesem Code gefunden · erstelle einen neuen Raum oder prüfe den Code.';clearNet();mode='cpu';status()}},25000);
+  });
+  p.on('disconnected',()=>{if(netPeer!==p)return;netInfo.textContent='Serververbindung wird wiederhergestellt …';try{p.reconnect()}catch{}});
+  p.on('error',err=>{if(netPeer!==p)return;const message=peerErrorText(err);clearNet();mode='cpu';netInfo.textContent=message;status()});
  };
- const copyCode=()=>{if(!hostCode){netInfo.textContent='Erstelle zuerst einen Raum.';return}codeInput.value=hostCode;codeInput.focus();codeInput.select();try{const ok=document.execCommand('copy');netInfo.textContent=ok?'Code '+hostCode+' kopiert':'Code '+hostCode+' · bitte manuell kopieren'}catch{netInfo.textContent='Code '+hostCode+' · bitte manuell kopieren'}};
+ const copyCode=async()=>{if(!hostCode){netInfo.textContent='Erstelle zuerst einen Raum.';return}codeInput.value=hostCode;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(hostCode);netInfo.textContent='Code '+hostCode+' kopiert'}else{codeInput.focus();codeInput.select();const ok=document.execCommand('copy');netInfo.textContent=ok?'Code '+hostCode+' kopiert':'Code '+hostCode+' · bitte manuell kopieren'}novaNotify('Einladungscode kopiert','⧉')}catch{codeInput.focus();codeInput.select();netInfo.textContent='Code '+hostCode+' · bitte manuell kopieren';novaNotify('Code zum Kopieren markiert','⧉')}};
  btn('Beitreten',joinRoom,joinRow);btn('Code erstellen',()=>createRoom(),roomActions);btn('Kopieren',copyCode,roomActions);btn('Offline',goOffline,roomActions);
  codeInput.oninput=()=>{codeInput.value=codeInput.value.replace(/\D/g,'').slice(0,4)};codeInput.onkeydown=e=>{if(e.key==='Enter')joinRoom()};
  const localTurn=()=>!over&&(mode==='cpu'?S.w:(online&&((myColor==='w')===S.w)));
@@ -911,7 +1030,7 @@ g2048(b){b.classList.add('center');const msg=el('h3','g2048-score','Punkte: 0',b
    if(mergeByTarget.has(i)){face.classList.add('merge');const m=mergeByTarget.get(i),ghostId=m.ids.find(id=>id!==T[i]),ghost=previous.get(ghostId);if(ghost){const chip=el('div','g2048-ghost',String(ghost.value),g);chip.style.background=tileColor(ghost.value);Object.assign(chip.style,{left:(ghost.rect.left-boardRect.left)+'px',top:(ghost.rect.top-boardRect.top)+'px',width:ghost.rect.width+'px',height:ghost.rect.height+'px'});const gx=dest.left-ghost.rect.left,gy=dest.top-ghost.rect.top;requestAnimationFrame(()=>{chip.style.transform=`translate3d(${gx}px,${gy}px,0) scale(.58)`;chip.style.opacity='0'});setTimeout(()=>chip.remove(),180)}}
   }
   msg.textContent='Punkte: '+score;if(motion.points){msg.classList.remove('score-pop');void msg.offsetWidth;msg.classList.add('score-pop')}
-  if(A.includes(2048)&&!won){won=true;msg.textContent='🎉 2048 erreicht! · '+score;msg.classList.add('score-pop')}
+  if(A.includes(2048)&&!won){won=true;msg.textContent='🎉 2048 erreicht! · '+score;msg.classList.add('score-pop');novaNotify('2048 erreicht!','🎉',3600)}
   if(gameOver){msg.textContent='Game Over · '+score;g.classList.add('g2048-over')}
  };
  const move=d=>{if(gameOver)return;let ch=false,delta=0;const next=Array(16).fill(0),ids=Array(16).fill(0),from=Array(16).fill(null),merges=[];
